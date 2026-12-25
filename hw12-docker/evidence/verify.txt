@@ -1,0 +1,9 @@
+GET /actuator/health HTTP 200 {"status":"UP"}
+mysql:3306   title, price, stock = 三体（全集）	168.00	100
+GET /api/inventory/4 HTTP 200 {"bookId":4,"title":"三体（全集）","price":168.0,"stock":100,"views":14}
+GET /api/inventory/4 HTTP 200 {"bookId":4,"title":"三体（全集）","price":168.0,"stock":100,"views":15}
+redis:6379   inventory:views:4 = 13 -> 15
+GET /api/inventory/999999 HTTP 404
+172.25.0.3      mysql
+172.25.0.2      redis
+PASS  MySQL data, Redis counter, service DNS, non-root JRE image
