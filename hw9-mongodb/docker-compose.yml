@@ -1,0 +1,16 @@
+services:
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - review-data:/data/db
+      - ./scripts:/hw9:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
+      interval: 3s
+      timeout: 10s
+      retries: 20
+
+volumes:
+  review-data:

@@ -1,0 +1,31 @@
+MongoDB 8.0.40   /   bookstore_hw9.reviews
+upserted=7   matched=0
+{
+  _id: 'hw9-01',
+  bookId: 4,
+  reviewer: '小林',
+  rating: 5,
+  text: '古筝行动那一段读得手心出汗。',
+  replies: [
+    {
+      reviewer: '阿青',
+      text: '我也反复读了好几次。'
+    },
+    {
+      reviewer: '小舟',
+      text: '那段的节奏特别紧。'
+    },
+    {
+      reviewer: '南星',
+      text: '读完才明白纳米材料的伏笔。'
+    }
+  ]
+}
+id        bookId    reviewer    rating    replies
+hw9-01      4       小林          5         3
+hw9-02      4       阿青          4         1
+hw9-03      4       小舟          5         2
+hw9-04      4       南星          3         1
+hw9-05      4       清和          5         2
+hw9-06      4       晓雨          2         0
+hw9-07      3       阿青          5         1

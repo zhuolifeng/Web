@@ -1,0 +1,45 @@
+MongoDB 8.0.40   /   bookstore_hw9.reviews   /   三体（全集）
+db.reviews.aggregate(
+[
+  { '$match': { bookId: 4 } },
+  {
+    '$facet': {
+      scores: [
+        {
+          '$group': {
+            _id: '$bookId',
+            averageRating: { '$avg': '$rating' },
+            reviewCount: { '$sum': 1 }
+          }
+        }
+      ],
+      replies: [ { '$unwind': '$replies' }, { '$count': 'total' } ]
+    }
+  },
+  { '$unwind': '$scores' },
+  {
+    '$project': {
+      _id: 0,
+      bookId: '$scores._id',
+      averageRating: '$scores.averageRating',
+      reviewCount: '$scores.reviewCount',
+      totalReplies: {
+        '$ifNull': [
+          { '$arrayElemAt': [ '$replies.total', 0 ] },
+          0
+        ]
+      }
+    }
+  }
+]
+)
+聚合结果
+[
+  {
+    bookId: 4,
+    averageRating: 4,
+    reviewCount: 6,
+    totalReplies: 9
+  }
+]
+PASS   bookId=4  /  bookId=3  /  无评论
