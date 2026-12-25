@@ -4,6 +4,8 @@ import { CartProvider } from './context/CartContext';
 import AppLayout from './components/Layout';
 import RequireAuth from './components/RequireAuth';
 import RequireAdmin from './components/RequireAdmin';
+import RecommendationsPage from './pages/RecommendationsPage';
+import SemanticSearchPage from './pages/SemanticSearchPage';
 import HomePage from './pages/HomePage';
 import AssistantPage from './pages/AssistantPage';
 import GuidePage from './pages/GuidePage';
@@ -34,6 +36,7 @@ function App() {
           <Route path="/" element={<AppLayout />}>
             {/* 公开页面 */}
             <Route index element={<HomePage />} />
+            <Route path="semantic-search" element={<SemanticSearchPage />} />
             <Route path="assistant" element={<AssistantPage />} />
             <Route path="guide" element={<GuidePage />} />
             <Route path="book/:id" element={<BookDetailPage />} />
@@ -41,6 +44,7 @@ function App() {
             <Route path="register" element={<RegisterPage />} />
 
             {/* 需要登录的页面 */}
+            <Route path="recommendations" element={<RequireAuth><RecommendationsPage /></RequireAuth>} />
             <Route path="cart" element={<RequireAuth><CartPage /></RequireAuth>} />
             <Route path="order" element={<RequireAuth><OrderPage /></RequireAuth>} />
             <Route path="orders" element={<RequireAuth><OrderListPage /></RequireAuth>} />

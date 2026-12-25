@@ -1,0 +1,40 @@
+GET /recommend/books 401
+POST /users/login 200
+GET /recommend/books 200
+[
+  {
+    "bookId": 4,
+    "title": "三体（全集）",
+    "author": "刘慈欣",
+    "coverImg": "/images/three-body.jpg",
+    "category": "科幻小说",
+    "friendCount": 4
+  },
+  {
+    "bookId": 3,
+    "title": "活着",
+    "author": "余华",
+    "coverImg": "/images/to-live.jpg",
+    "category": "文学小说",
+    "friendCount": 3
+  },
+  {
+    "bookId": 6,
+    "title": "小王子",
+    "author": "安托万·德·圣-埃克苏佩里",
+    "coverImg": "/images/little-prince.jpg",
+    "category": "童话寓言",
+    "friendCount": 2
+  },
+  {
+    "bookId": 7,
+    "title": "设计中的设计",
+    "author": "原研哉",
+    "coverImg": "/images/design-of-design.jpg",
+    "category": "设计艺术",
+    "friendCount": 1
+  }
+]
+GET /recommend/books?username=finn 200
+GET /book/4 200
+PASS   登录保护、好友去重、已购与三度过滤、排名、详情一致性

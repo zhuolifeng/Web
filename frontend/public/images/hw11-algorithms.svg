@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <rect width="300" height="420" fill="#963f27"/>
+  <path d="M15 0V420" stroke="#000" opacity=".15" stroke-width="6"/>
+  <text x="34" y="55" font-family="sans-serif" font-size="12" letter-spacing="1.8" fill="#ffd593">ALGORITHMS</text>
+  <g fill="white" font-family="sans-serif" font-size="36" font-weight="bold">
+    <text x="32" y="115">算法图解</text><text x="32" y="165"></text>
+  </g>
+  <g fill="none" stroke="#ffd593" color="#ffd593" stroke-width="3"><rect x="37" y="305" width="21" height="45" fill="currentColor"/><rect x="71" y="276" width="21" height="74" fill="currentColor"/><rect x="105" y="298" width="21" height="52" fill="currentColor"/><rect x="139" y="240" width="21" height="110" fill="currentColor"/><rect x="173" y="258" width="21" height="92" fill="currentColor"/><rect x="207" y="218" width="21" height="132" fill="currentColor"/><rect x="241" y="195" width="21" height="155" fill="currentColor"/></g>
+</svg>

@@ -1,0 +1,79 @@
+.reading {
+  max-width: 1240px;
+  margin: 8px auto;
+  color: #192840;
+}
+.reading h1 {
+  margin: 0;
+  font-size: 30px;
+}
+.reading > p {
+  margin: 8px 0 28px;
+  color: #53647c;
+  font-size: 16px;
+}
+.reading-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 20px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.reading-book {
+  display: flex;
+  flex-direction: column;
+  max-width: 360px;
+  height: 100%;
+  color: inherit;
+  border: 1px solid #e1e6ee;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow .2s, border-color .2s;
+}
+.reading-book:hover, .reading-book:focus-visible {
+  color: inherit;
+  border-color: #91b8f7;
+  box-shadow: 0 6px 18px #253c6214;
+}
+.reading-cover {
+  background: #f2f5fa;
+  display: grid;
+  place-items: center;
+  padding: 28px 12px;
+}
+.reading-cover img {
+  max-width: 100%;
+  height: 220px;
+  object-fit: contain;
+  filter: drop-shadow(3px 6px 6px #1a29432e);
+}
+.reading-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 20px;
+}
+.reading-count {
+  color: #185ec0;
+  font-weight: 600;
+}
+.reading h2 {
+  margin: 10px 0 4px;
+  font-size: 21px;
+}
+.reading-author {
+  color: #53647c;
+  margin-bottom: 22px;
+}
+.reading-bottom {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  border-top: 1px solid #edf0f4;
+  padding-top: 14px;
+  color: #657389;
+}
+.reading-bottom > span {
+  color: #185ec0;
+}

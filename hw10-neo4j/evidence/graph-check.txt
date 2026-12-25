@@ -1,0 +1,14 @@
+name, type, labelsOrTypes, properties
+"unique_book_id", "UNIQUENESS", ["Book"], ["bookId"]
+"unique_username", "UNIQUENESS", ["User"], ["username"]
+node, total
+["Book"], 6
+["User"], 6
+relationship, total
+"FRIEND_OF", 6
+"PURCHASED", 13
+bookId, title, friendCount, buyers
+4, "三体（全集）", 4, ["chen", "bob", "dana", "eva"]
+3, "活着", 3, ["chen", "bob", "dana"]
+6, "小王子", 2, ["chen", "dana"]
+7, "设计中的设计", 1, ["eva"]

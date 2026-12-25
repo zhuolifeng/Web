@@ -1,0 +1,35 @@
+GET /books  keyword=输掉祖产后怎样熬过苦难  HTTP 200  []
+GET /books/semantic-search  q=输掉祖产后怎样熬过苦难  {'topK': 3}  HTTP 200
+   3  0.395179  活着  文学小说  ¥35.00
+  12  0.294168  流浪地球  科幻小说  ¥38.00
+   1  0.289846  百年孤独  文学小说  ¥49.00
+GET /book/3  HTTP 200  shared characters = 0
+活着
+余华
+文学小说
+《活着》讲述了农村人福贵悲惨的人生遭遇。福贵本是个阔少爷，可他嗜赌如命，终于赌光了家业，一贫如洗。
+GET /books/semantic-search  q=大脑怎样做决定  {'topK': 1}  HTTP 200
+   5  0.509359  思考，快与慢  心理学  ¥55.00
+GET /books/semantic-search  q=讲述宇宙文明生存博弈的硬核科幻  {}  HTTP 200
+  12  0.542784  流浪地球  科幻小说  ¥38.00
+   4  0.524619  三体（全集）  科幻小说  ¥89.00
+   2  0.411297  人类简史：从动物到上帝  历史社科  ¥68.00
+GET /books/semantic-search  q=想看一本关于分布式系统底层原理的经典技术书  {'category': '计算机技术', 'maxPrice': 128, 'topK': 3}  HTTP 200
+   9  0.579491  数据密集型应用系统设计  计算机技术  ¥128.00
+  11  0.491855  算法图解  计算机技术  ¥49.00
+  10  0.442552  计算机网络：自顶向下方法  计算机技术  ¥99.00
+GET /books/semantic-search  q=想看一本关于分布式系统底层原理的经典技术书  {'category': '计算机技术', 'maxPrice': 100, 'topK': 3}  HTTP 200
+  11  0.491855  算法图解  计算机技术  ¥49.00
+  10  0.442552  计算机网络：自顶向下方法  计算机技术  ¥99.00
+GET /books/semantic-search  q=想看一本关于分布式系统底层原理的经典技术书  {'category': '计算机技术', 'maxPrice': 100, 'topK': 1}  HTTP 200
+  11  0.491855  算法图解  计算机技术  ¥49.00
+GET /books/semantic-search  q=输掉祖产后怎样熬过苦难  {'category': '文学小说', 'maxPrice': 35}  HTTP 200
+   3  0.395179  活着  文学小说  ¥35.00
+GET /books/semantic-search  q=输掉祖产后怎样熬过苦难  {'maxPrice': 0}  HTTP 200
+  []
+HTTP 400 {'q': ' '}
+HTTP 400 {'q': '输掉祖产后怎样熬过苦难', 'topK': 21}
+HTTP 400 {'q': '输掉祖产后怎样熬过苦难', 'category': '非法"分类'}
+HTTP 400 {'q': '输掉祖产后怎样熬过苦难', 'maxPrice': -1}
+HTTP 400 {'q': '输掉祖产后怎样熬过苦难', 'maxPrice': 'abc'}
+PASS  keyword vs semantic, details, ranking, filters, empty result, validation

@@ -6,6 +6,8 @@ import { http } from './http';
  */
 export const bookService = {
   list:     (keyword) => http.get('/books' + (keyword ? `?keyword=${encodeURIComponent(keyword)}` : '')),
+  recommendations: () => http.get('/recommend/books'),
+  semanticSearch: (params) => http.get('/books/semantic-search?' + new URLSearchParams(params)),
   getById:  (id)      => http.get(`/book/${id}`),
   // 管理员操作
   create:   (data)    => http.post('/admin/books', data),

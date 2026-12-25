@@ -64,7 +64,7 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/users/register").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/users/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/books").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/books", "/api/v1/books/semantic-search").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/book/**").permitAll()
                 .requestMatchers("/images/**", "/css/**", "/js/**", "/*.html").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")

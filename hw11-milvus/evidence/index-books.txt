@@ -1,0 +1,17 @@
+book_vectors | BGE-small-zh-v1.5 | dim=512 | 12 books
+upsert_count = 12
+visible rows = 12
+ 1   49.00  文学小说  百年孤独
+ 2   68.00  历史社科  人类简史：从动物到上帝
+ 3   35.00  文学小说  活着
+ 4   89.00  科幻小说  三体（全集）
+ 5   55.00  心理学  思考，快与慢
+ 6   29.00  童话寓言  小王子
+ 7   78.00  设计艺术  设计中的设计
+ 8   36.00  文学小说  追风筝的人
+ 9  128.00  计算机技术  数据密集型应用系统设计
+10   99.00  计算机技术  计算机网络：自顶向下方法
+11   49.00  计算机技术  算法图解
+12   38.00  科幻小说  流浪地球
+load: {'state': <LoadState: Loaded>}
+index: {'M': '16', 'efConstruction': '128', 'metric_type': 'COSINE', 'index_type': 'HNSW', 'field_name': 'embedding', 'index_name': 'embedding_hnsw', 'total_rows': 12, 'indexed_rows': 12, 'pending_index_rows': 0, 'state': 'Finished'}

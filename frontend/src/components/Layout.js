@@ -3,6 +3,8 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Layout, Menu, Badge, Button, theme } from 'antd';
 import {
   HomeOutlined,
+  FileSearchOutlined,
+  ReadOutlined,
   RobotOutlined,
   CompassOutlined,
   ShoppingCartOutlined,
@@ -37,6 +39,8 @@ function AppLayout() {
   const getSelectedKey = () => {
     const path = location.pathname;
     if (path === '/') return 'home';
+    if (path === '/semantic-search') return 'semantic-search';
+    if (path === '/recommendations') return 'recommendations';
     if (path === '/assistant') return 'assistant';
     if (path === '/guide') return 'guide';
     if (path.startsWith('/book/')) return 'home';
@@ -72,6 +76,8 @@ function AppLayout() {
 
   const menuItems = [
     { key: 'home', icon: <HomeOutlined />, label: '首页' },
+    { key: 'semantic-search', icon: <FileSearchOutlined />, label: 'AI 语义搜书' },
+    { key: 'recommendations', icon: <ReadOutlined />, label: '好友在读' },
     { key: 'assistant', icon: <RobotOutlined />, label: '智能助手' },
     { key: 'guide', icon: <CompassOutlined />, label: '图书导购 Agent' },
     {
@@ -105,6 +111,8 @@ function AppLayout() {
     }
     const routes = {
       'home': '/',
+      'semantic-search': '/semantic-search',
+      'recommendations': '/recommendations',
       'assistant': '/assistant',
       'guide': '/guide',
       'cart': '/cart',

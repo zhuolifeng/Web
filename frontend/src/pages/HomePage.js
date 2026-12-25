@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, Typography, Spin, Empty, Input, message } from 'antd';
 import { RocketOutlined, SearchOutlined } from '@ant-design/icons';
 import BookList from '../components/BookList';
@@ -67,6 +68,11 @@ function HomePage() {
             onChange={(e) => setKeyword(e.target.value)}
             onSearch={handleSearch}
           />
+          <div style={{ textAlign: 'center', marginTop: 10 }}>
+            <Link to={`/semantic-search${keyword.trim() ? '?q=' + encodeURIComponent(keyword.trim()) : ''}`}>
+              想不起书名？试试 AI 语义搜书
+            </Link>
+          </div>
         </div>
 
         {loading ? (

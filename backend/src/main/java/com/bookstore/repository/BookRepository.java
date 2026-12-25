@@ -34,4 +34,13 @@ public interface BookRepository extends JpaRepository<Book, Long> {
            "LOWER(b.author)   LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
            "LOWER(b.category) LIKE LOWER(CONCAT('%', :kw, '%'))")
     List<Book> searchByKeyword(@Param("kw") String keyword);
+
+    @Query("""
+            SELECT b FROM Book b WHERE b.id IN :ids AND NOT EXISTS (
+                SELECT 1 FROM OrderItem i, Order o
+                WHERE i.orderId = o.id AND o.userId = :userId
+                  AND o.status = 'PAID' AND i.bookId = b.id
+            )
+            """)
+    List<Book> findUnpurchased(@Param("ids") List<Long> ids, @Param("userId") Long userId);
 }

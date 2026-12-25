@@ -1,0 +1,4 @@
+# 小样本教学环境也给已封存的 segment 建索引。
+indexCoord:
+  segment:
+    minSegmentNumRowsToEnableIndex: 1
