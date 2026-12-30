@@ -51,15 +51,14 @@ docker compose config --services
 ## 1A. 一键启动与截图
 
 ```bash
-docker compose up -d
-docker compose ps
-```
-
-这是作业题目中 `docker-compose up -d` 对应的 Compose 插件写法。第一次会自动构建本地没有的库存服务镜像，并在空数据卷里建库建表。刚启动时可能短暂看到 `health: starting`。若希望命令一直等到服务健康，执行下面的版本。
-
-```bash
 docker compose up -d --wait
+docker compose ps
+curl -i http://127.0.0.1:19001/api/inventory/4
 ```
+
+`docker compose up -d` 是作业题目中 `docker-compose up -d` 对应的 Compose 插件写法。加上 `--wait`，命令会等三个服务都健康后才返回，随后的 curl 可以直接得到 HTTP 200。第一次会自动构建本地没有的库存服务镜像，并在空数据卷里建库建表。
+
+**为什么要加 `--wait`？** 只写 `up -d` 时，Java 容器一启动命令就返回，此时 `ps` 显示 `health: starting`。实测 Tomcat 在容器启动约 2.4 秒后才监听 9001，立刻执行 curl 会得到 `curl: (52) Empty reply from server`。`depends_on` 只让 Java 等 MySQL 和 Redis，不会让终端等 Java。若想按题目原样只写 `up -d`，就等 `docker compose ps` 中的 inventory 变成 `healthy` 再请求。
 
 截图时可以让终端只保留服务名、镜像、健康状态和端口，避免完整命令列占满窗口。
 
@@ -200,6 +199,7 @@ unzip -t hw12-submission.zip
 | mysql 一直 unhealthy | 查看 `docker compose logs --tail 60 mysql`，核对数据库、初始化 SQL 和业务账号，避免公开完整日志中的随机口令 |
 | 修改密码后访问失败 | MySQL 已初始化的卷会保留旧账号。恢复首次建卷的 `HW12_DB_PASSWORD` 或用数据库管理方式更新口令 |
 | 修改 init.sql 后数据没有变化 | 初始化脚本只在空数据目录运行。已有卷需要单独执行数据迁移 |
+| `curl: (52) Empty reply from server`，且 inventory 显示 `health: starting` | Java 还没启动完，等几秒重试，或改用 `docker compose up -d --wait` |
 | Java 容器运行但 curl 失败 | 对照 `docker compose ps` 的健康状态、主机映射端口和 `docker compose logs --tail 50 inventory` |
 | 自动验证偶尔计数超出 2 | 暂停其他 4 号书详情请求，再运行脚本。其他书号的计数使用不同 Redis 键 |
 
@@ -322,7 +322,7 @@ MySQL 进程启动后还要初始化数据目录、创建用户、执行 SQL。R
 
 1. **前 25 秒**，打开 Dockerfile，指出 JDK 编译、JRE 运行和 `COPY --from=build`。
 2. **接着 25 秒**，打开 Compose，读出两个服务名、两个健康条件和一处宿主机端口映射。
-3. **接着 30 秒**，执行 `docker compose up -d` 和 `docker compose ps`。首次演示前可预先构建，避免课堂上等待网络下载。
+3. **接着 30 秒**，执行 `docker compose up -d --wait` 和 `docker compose ps`，确认三个服务都是 healthy。首次演示前可预先构建，避免课堂上等待网络下载。
 4. **最后 40 秒**，执行 `curl -i` 读 4 号库存，再运行 `python3 scripts/verify.py`。指着两次响应和 Redis 差值解释为什么库存保持 100。
 
 ---

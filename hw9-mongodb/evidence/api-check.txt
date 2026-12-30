@@ -1,0 +1,16 @@
+GET  /book/4/reviews   200   success
+      {"bookId": 4, "averageRating": 4.0, "reviewCount": 6, "totalReplies": 9}
+POST /book/1/reviews   401   未登录或登录已过期
+POST /users/register   409   用户名已存在
+POST /users/login   200   登录成功
+POST /book/1/reviews   400   rating: 评分为 1 到 5
+POST /book/999999/reviews   404   书籍不存在: id=999999
+POST /book/1/reviews   200   评价成功
+GET  /book/1/reviews   200   success
+      {"bookId": 1, "averageRating": 4.0, "reviewCount": 1, "totalReplies": 0}
+POST /book/1/reviews   409   你已经评价过这本书
+POST /book/1/reviews/web-1-hw9demo/replies   200   回复成功
+POST /book/1/reviews/missing/replies   404   评价不存在
+GET  /book/1/reviews   200   success
+      {"bookId": 1, "averageRating": 4.0, "reviewCount": 1, "totalReplies": 1}
+PASS   统计与明细一致、登录保护、参数校验、每人一评、回复不影响均分

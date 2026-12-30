@@ -20,6 +20,7 @@ import {
   CheckCircleOutlined,
   HomeOutlined,
 } from '@ant-design/icons';
+import BookReviews from '../components/BookReviews';
 import { bookService } from '../services/bookService';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -202,6 +203,8 @@ function BookDetailPage() {
           <Descriptions.Item label="库存">{book.stock ?? '-'}</Descriptions.Item>
         </Descriptions>
       </Card>
+
+      <BookReviews key={book.id} bookId={book.id} />
     </>
   );
 }

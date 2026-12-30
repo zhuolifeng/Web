@@ -47,7 +47,9 @@ lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(3000|8080|8111|8112|13311|16311|19092|1
 
 这套端口让已有的 MySQL 3306 和 Redis 6379 可以保持原样。确认 8080 上没有另一份书城。对旧版后端运行入库脚本，读到的可能只有原来的 8 本。作业 10 的 Neo4j 只用于好友推荐，本次无需启动。
 
-## 1A. 快速启动，适合现场演示
+## 1A. 快速启动，一个脚本完成
+
+想逐条执行命令，直接看 1B。8080 或 8112 已有服务响应时，脚本会提示并退出，先按 1B 第 2 步处理。
 
 **终端 A** 执行下列命令，看到「已就绪」后保持运行。
 
@@ -71,51 +73,145 @@ npm start
 
 **只解压了提交包**时，可以独立演示向量化和建库。参照[提交说明](../hw11-milvus/HW11_MILVUS.md) 的 `--sample` 步骤。原工程完整运行与样本导入任选一套，避免重复占用 8112。
 
-## 1B. 分步启动，适合解释每个组件
+## 1B. 分步启动，逐条命令演示
 
-已经执行 1A 的同学直接跳到第 2 节。下面分开启动，便于定位故障。
+已经执行 1A 的同学直接跳到第 2 节。下面把 `run_all.sh` 拆成单条命令，共用三个终端，另留一个给前端。
 
-**终端 A** 先准备容器，再启动模型。
+### 终端 A　准备环境，启动模型
+
+**第 1 步**　进入工程目录。
 
 ```bash
 cd /Users/zhuolifeng/work_dir/Web
-docker compose -f hw11-milvus/docker-compose.yml up -d --wait
+```
+
+**第 2 步**　检查 8080。没有输出就跳过。若仍是前几次作业的后端，确认后用 `kill <PID>` 停掉，否则页面可能只有 8 本书。
+
+```bash
+lsof -nP -iTCP:8080 -sTCP:LISTEN
+```
+
+**第 3 步**　启动 Milvus 和 Attu。
+
+```bash
+docker compose -f hw11-milvus/docker-compose.yml up -d --wait milvus attu
+```
+
+**第 4 步**　启动书城需要的 MySQL、Redis 和 Kafka。
+
+```bash
+docker compose -f hw11-milvus/docker-compose.yml up -d --wait mysql redis kafka
+```
+
+**第 5 步**　查看状态，应有 5 个容器在运行。
+
+```bash
 docker compose -f hw11-milvus/docker-compose.yml ps
-bash hw11-milvus/scripts/setup.sh
+```
+
+**第 6 步**　创建 Python 环境，只需第一次执行。
+
+```bash
+python3.12 -m venv ~/.cache/bookstore-hw11/venv
+```
+
+**第 7 步**　安装依赖，只需第一次执行。下面的命令不走代理，只影响这一条命令。
+
+```bash
+env -u http_proxy -u https_proxy -u all_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY NO_PROXY='*' \
+  uv pip install --python ~/.cache/bookstore-hw11/venv/bin/python -r hw11-milvus/requirements.txt
+```
+
+直连较慢时，在末尾加上 `--default-index https://pypi.tuna.tsinghua.edu.cn/simple`。
+
+**第 8 步**　启动模型。看到 `BGE ready at http://127.0.0.1:8112` 后保持终端运行。
+
+```bash
 ~/.cache/bookstore-hw11/venv/bin/python hw11-milvus/scripts/embedding_server.py
 ```
 
-[setup.sh](../hw11-milvus/scripts/setup.sh) 把依赖装进独立虚拟环境。看到 `BGE ready` 说明本地权重已加载。可以在下一终端直接看模型输出，避免一次把 512 个数全打印出来。
+第一次启动会从 huggingface.co 下载约 95 MB。连不上时，先从镜像站直连下载这两个文件，再执行第 8 步。
 
-**终端 B** 测试模型，然后启动书城。
+```bash
+mkdir -p ~/.cache/bookstore-hw11/model
+REPO=https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/75c43b069aac4d136ba6bc1122f995fedcfd2781
+curl --noproxy '*' -fL -o ~/.cache/bookstore-hw11/model/tokenizer.json $REPO/tokenizer.json
+curl --noproxy '*' -fL -o ~/.cache/bookstore-hw11/model/model.onnx $REPO/onnx/model.onnx
+```
+
+### 终端 B　启动后端
+
+**第 9 步**　打包。后端代码没有改动时可以跳过。
 
 ```bash
 cd /Users/zhuolifeng/work_dir/Web
-curl -fsS http://127.0.0.1:8112/health
+mvn -q -f backend/pom.xml -DskipTests package
+```
+
+**第 10 步**　用 `hw11` 配置启动，看到 `Started ... in ... seconds` 后保持终端运行。
+
+```bash
+java -jar backend/target/bookstore-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=hw11
+```
+
+`hw11` 配置将数据源、缓存和订单连接切到本次独立端口。启动后在 `data.sql` 的八本书基础上加入四本，原来的 1 至 8 号书保留原 ID。
+
+### 终端 C　入库和验证
+
+**第 11 步**　进入目录，并让本机请求绕过代理。
+
+```bash
+cd /Users/zhuolifeng/work_dir/Web
+export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
+```
+
+**第 12 步**　测试模型。期望长度为 512，范数接近 1，最后是前 5 个数。
+
+```bash
 curl -fsS http://127.0.0.1:8112/embed \
   -H 'Content-Type: application/json' \
   -d '{"texts":["输掉祖产后怎样熬过苦难"],"query":true}' |
   python3 -c 'import json,sys,math; v=json.load(sys.stdin)["vectors"][0]; print(len(v), math.hypot(*v), v[:5])'
-
-mvn -f backend/pom.xml -DskipTests package
-java -jar backend/target/bookstore-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=hw11
 ```
 
-期望看到长度 512，范数接近 1。`hw11` 配置将数据源、缓存和订单连接切到本次独立端口。启动后在 `data.sql` 的八本书基础上加入四本，原来的 1 至 8 号书保留原 ID。
-
-**终端 C** 先检查书目，再执行向量化。
+**第 13 步**　检查书城书目，应有 12 本、7 类。
 
 ```bash
-cd /Users/zhuolifeng/work_dir/Web
 curl -fsS http://127.0.0.1:8080/api/v1/books |
   python3 -c 'import json,sys; b=json.load(sys.stdin)["data"]; print(len(b), sorted({x["category"] for x in b}))'
+```
+
+**第 14 步**　建集合、建索引、向量化并入库。
+
+```bash
 ~/.cache/bookstore-hw11/venv/bin/python hw11-milvus/scripts/index_books.py
+```
+
+重点核对 `upsert_count = 12`、`visible rows = 12`、`Loaded` 和 `Finished`，可对照[首次输出](../hw11-milvus/evidence/index-books.txt)。脚本对每条向量检查长度及范数。
+
+**第 15 步**　验证全部接口场景，最后一行应以 `PASS` 开头。
+
+```bash
 python3 hw11-milvus/scripts/verify_api.py
-cd frontend
+```
+
+### 终端 D　前端与页面
+
+**第 16 步**　启动前端。3000 端口已有本工程前端时跳过。
+
+```bash
+cd /Users/zhuolifeng/work_dir/Web/frontend
 npm start
 ```
 
-正常输出有 12 本、7 类。初次入库见[首次输出](../hw11-milvus/evidence/index-books.txt)，重点核对 `upsert_count = 12`、`visible rows = 12`、`Loaded` 和 `Finished`。脚本对每条向量检查长度及范数。
+**第 17 步**　在终端 C 打开 Attu 和搜书页面，然后按第 2 至 5 节演示。
+
+```bash
+open http://localhost:8111
+open http://localhost:3000/semantic-search
+```
+
+**下次演示**时跳过第 6、7 步。数据卷仍在的话，第 14 步也可以跳过。重复执行不会出现重复的书，只是索引统计行数可能变大，原因见第 2 节。
 
 ## 2. 在 Attu 里检查索引
 
@@ -215,6 +311,10 @@ docker compose -f hw11-milvus/docker-compose.yml down
 | 只能查到 8 本 | 访问 `/api/v1/books`，核对启动参数 `--spring.profiles.active=hw11`，以及 8080 是否仍是旧进程 |
 | 模型首次启动很慢 | 查看下载日志和 `~/.cache/bookstore-hw11/model`，等待 `/health` 通过。权重和分词器都有 SHA-256 校验 |
 | 搜索返回 503 | 先访问 8112 的 `/health`，再看 Attu 加载状态和 Spring 日志。未建库时执行入库脚本 |
+| `run_all.sh` 提示已有服务在响应 | 8080 或 8112 被占用。用 `lsof -nP -iTCP:8080 -sTCP:LISTEN` 找到进程，确认后停掉 |
+| 安装依赖或下载模型失败 | 按 1B 第 7、8 步绕过代理，或改用镜像站 |
+| 提示「模型校验失败」 | 文件没有下载完整。删除提示中的文件后重新下载 |
+| 本机请求返回代理错误 | 执行 `export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost` |
 | 400 或无结果 | 400 先查空白描述、K 值和价格格式。200 加空数组可以先清掉价格、分类限制 |
 | 命中书目与当前价格不符 | 管理员修改书目后重新运行 `index_books.py`。如果书刚降价，旧的索引价格可能仍使它在筛选阶段被排除 |
 
@@ -222,9 +322,79 @@ docker compose -f hw11-milvus/docker-compose.yml down
 
 # 第二部分　作业要求与 5 个评分点
 
+## 2.0 文件速查与调用链
+
+被问到「这个功能在哪个文件」时，先看这张表。
+
+| 作业要求 | 文件 | 位置 |
+| --- | --- | --- |
+| 准备向量数据库环境 | [docker-compose.yml](../hw11-milvus/docker-compose.yml) | `milvus` 和 `attu` 两个服务 |
+| 环境的补充配置 | [embedEtcd.yaml](../hw11-milvus/embedEtcd.yaml)、[milvus-user.yaml](../hw11-milvus/milvus-user.yaml) | 内嵌 etcd，小样本建索引 |
+| 数据结构、元数据与维度 | [index_books.py](../hw11-milvus/scripts/index_books.py) | `prepare()` 前半段，`DIM = 512` 在文件开头 |
+| HNSW 索引与 COSINE | index_books.py | `prepare()` 后半段 |
+| 调用模型生成向量 | [embedding_server.py](../hw11-milvus/scripts/embedding_server.py) | `Encoder.encode()` |
+| 拼接图书文本，请求模型 | index_books.py | `encode()` |
+| 元数据与向量批量写入 | index_books.py | `main()` 中的 `client.upsert()` |
+| 暴露 REST API | [SemanticSearchController.java](../backend/src/main/java/com/bookstore/semantic/SemanticSearchController.java) | `search()` |
+| 校验、过滤条件、回查 MySQL | [SemanticSearchService.java](../backend/src/main/java/com/bookstore/semantic/SemanticSearchService.java) | `search()` |
+| 实时向量化与 Top-K 检索 | [SemanticClient.java](../backend/src/main/java/com/bookstore/semantic/SemanticClient.java) | `search()` 中的两次 `post()` |
+| 搜索页面和卡片 | [SemanticSearchPage.js](../frontend/src/pages/SemanticSearchPage.js) | `submit()`、`useEffect`、`Results` |
+
+**入库链路**，演示前执行一次。
+
+```text
+index_books.py main()
+  → GET :8080/api/v1/books        读取 12 本书
+  → prepare()                     建集合、建 HNSW 索引、加载到内存
+  → encode() → POST :8112/embed   拼接文本，得到 512 维向量
+  → client.upsert()               元数据和向量批量写入 Milvus
+```
+
+**查询链路**，每次搜索都会执行。
+
+```text
+SemanticSearchPage.submit()                    搜索条件写入 URL
+  → useEffect                                  发现 URL 变化
+  → bookService.semanticSearch() → http.get()  发出 GET 请求
+  → SecurityConfig                             该接口免登录
+  → SemanticSearchController.search()          接收参数
+  → SemanticSearchService.search()             校验，拼 filter
+  → SemanticClient.search()
+      ① POST :8112/embed                       查询文本 → 512 维向量
+      ② POST :19530/v2/vectordb/entities/search
+                                               Top-K + filter → 书号和相似度
+  → BookRepository.findAllById()               回 MySQL 补全图书信息
+  → setBooks() → Results                       渲染卡片
+  → 点击 Link → /book/3 → BookDetailPage       打开原有详情页
+```
+
 ## 2.1 向量库、字段和索引　1 分
 
 配置从 [docker-compose.yml](../hw11-milvus/docker-compose.yml) 开始读。Milvus Standalone 2.5.16 用内嵌 etcd 管理元数据，数据写入命名卷。Attu 是可视化管理工具，关掉 Attu 后 Spring 仍可直接请求 Milvus。
+
+**milvus 服务**是数据库本体，用 `milvus run standalone` 把所有组件放在一个进程里运行。
+
+| 配置 | 作用 |
+| --- | --- |
+| `ETCD_USE_EMBED: "true"` | 在 Milvus 内部运行 etcd，不另开容器 |
+| `ETCD_DATA_DIR`、`ETCD_CONFIG_PATH` | etcd 的数据目录，以及读取 `embedEtcd.yaml` |
+| `COMMON_STORAGETYPE: local` | 向量和索引文件存本地磁盘，不需要 MinIO |
+| `milvus-data` 命名卷 | 删除容器后数据仍在 |
+| `127.0.0.1:19530:19530` | 只允许本机访问，Python 和 Spring Boot 都连这里 |
+| `healthcheck` | 定期访问 `/healthz`，判断 Milvus 是否可用 |
+
+**attu 服务**是网页客户端，本身不存数据，类似 MySQL 的 Navicat。
+
+- `MILVUS_URL: milvus:19530` 使用服务名。容器里的 `localhost` 指 Attu 自己，因此不能写 `localhost`。
+- `depends_on` 配合 `service_healthy`，等 Milvus 健康后再启动。
+- `8111:3000` 把容器内的 3000 映射到本机 8111，避开前端端口。
+
+**两个 YAML 文件**都以只读方式挂载进 Milvus 容器。
+
+| 文件 | 内容 | 用途 |
+| --- | --- | --- |
+| [embedEtcd.yaml](../hw11-milvus/embedEtcd.yaml) | 监听地址 `127.0.0.1:2379`，保留最近 1000 个历史版本 | 配置内嵌 etcd。etcd 保存集合、字段和索引的定义，不保存向量。只在容器内部可访问，并定期清理历史版本 |
+| [milvus-user.yaml](../hw11-milvus/milvus-user.yaml) | `minSegmentNumRowsToEnableIndex: 1` | 覆盖 Milvus 默认配置，让 12 本书的小数据段也建 HNSW 索引 |
 
 [建库代码](../hw11-milvus/scripts/index_books.py) 的 `prepare` 定义了 `book_vectors`。把原来 MySQL 的一行书目信息和下面这张表对照起来看。
 
@@ -237,6 +407,30 @@ docker compose -f hw11-milvus/docker-compose.yml down
 | embedding | FloatVector(512) | 512 个浮点数 | 同时代表标题、作者、类别与简介 |
 
 `price` 原先是带人民币符号的展示字符串。脚本在写入前去符号、按十进制解析，再写入数值字段。这里用于筛选，结算系统一般会保留精确到分的十进制金额。
+
+建集合的代码中，还有几个选项值得说明。
+
+| 代码 | 含义 |
+| --- | --- |
+| `has_collection` | 集合不存在才创建，脚本可以重复运行 |
+| `auto_id=False` | 主键由书城提供，不自动生成 |
+| `enable_dynamic_field=False` | 只使用定义好的字段，结构固定 |
+| `dim=512` | 由 BGE-small-zh 的输出决定，不一致就无法写入或检索 |
+| `consistency_level="Strong"` | 写入成功后立刻能查到 |
+
+作者和简介没有单独建字段。它们已经参与生成向量，页面展示时从 MySQL 读取。
+
+索引部分按「没有索引就创建，读回配置核对，加载到内存」的顺序执行。集合加载后才能搜索。
+
+```python
+params.add_index(field_name="embedding", index_name=INDEX, index_type="HNSW",
+                 metric_type="COSINE", params={"M": 16, "efConstruction": 128})
+client.create_index(COLLECTION, params, timeout=120)
+index = client.describe_index(COLLECTION, INDEX)   # 不是 HNSW + COSINE 就报错
+client.load_collection(COLLECTION, timeout=120)
+```
+
+COSINE 比较两个向量的夹角，`cos(A, B) = A·B / (|A| × |B|)`，只看方向、不看长度。建索引和查询必须用同一种度量，所以 `SemanticClient.java` 里也写了 `COSINE`。
 
 **索引怎么讲？** 可以把一本书想成向量空间中的一个点。HNSW 在多个层次上连接邻近的点。查询先在稀疏的高层接近目标区域，再逐层扩大局部探索，最后选出最相似的 K 本。这个过程属于近似最近邻检索，简称 ANN。
 
@@ -309,11 +503,64 @@ searchParams      {"metricType":"COSINE","params":{"ef":64}}
 
 `filter` 随搜索请求送进 Milvus。先限制候选范围，再从符合条件的记录里找相似度高的书。参见 [Milvus 标量过滤](https://milvus.io/docs/v2.5.x/filtered-search.md)。最高价和书价均为数值，分类只允许受限字符。用户的自然语言只发送给模型，不参与表达式拼接。
 
+**怎样对接 Milvus？** `SemanticClient` 用 `RestTemplate` 直接调用 REST API，没有引入 SDK。后端只需要搜索这一个操作，一次 HTTP 调用就够了，作业也允许这种方式。
+
+- 两个地址默认指向本机，可用环境变量 `EMBEDDING_URL` 和 `MILVUS_URL` 修改。
+- 连接超时 2 秒，读取超时 10 秒，依赖出问题时请求不会一直卡住。
+- 查询向量每次搜索时现算，并检查是否为 512 维。`query: true` 让模型服务加上检索指令。
+- Milvus 把余弦相似度放在 `distance` 字段，后端取出后作为 `score` 返回。
+
+**过滤条件怎样生成？** Service 根据用户输入拼接表达式。分类名必须通过白名单正则，不允许引号，防止篡改表达式，道理与防 SQL 注入相同。
+
+| 用户输入 | filter |
+| --- | --- |
+| 没有条件 | 空字符串 |
+| `category=计算机技术` | `category == "计算机技术"` |
+| 再加 `maxPrice=100` | `category == "计算机技术" and price <= 100` |
+
+**接口约定**如下。路径中的 `/v1` 沿用书城现有风格。
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| q | 是 | 自然语言描述，1 至 300 字 |
+| category | 否 | 图书分类，精确匹配 |
+| maxPrice | 否 | 最高价，0 至 9999999，最多两位小数 |
+| topK | 否 | 返回数量，默认 3，范围 1 至 20 |
+
+| 状态码 | 情况 |
+| --- | --- |
+| 200 | 成功。没有匹配时返回空数组 |
+| 400 | 描述为空、K 值越界、价格或分类不合法 |
+| 503 | 模型服务或 Milvus 不可用 |
+
 **为什么还要回 MySQL？** 向量索引负责找到相近的书号。卡片需要当前作者、价格、简介和封面。`findAllById` 一次批量取回它们，再按书号建表，遍历原始 hits 还原排序。MySQL 内已删除或已不符合筛选的图书会被跳过，可能使最终结果少于 K 本。
 
 ## 2.4 前端搜索与详情联动　1 分
 
 从 [App.js](../frontend/src/App.js) 的 `/semantic-search` 路由进入 [SemanticSearchPage.js](../frontend/src/pages/SemanticSearchPage.js)。[首页](../frontend/src/pages/HomePage.js) 会把当前关键词带到语义页，[侧边栏](../frontend/src/components/Layout.js) 也有独立入口。
+
+本次采用作业中的「独立检索区域」，页面控件与接口参数一一对应。
+
+| 控件 | 参数 | 说明 |
+| --- | --- | --- |
+| 搜索框 | q | 必填，最多 300 字 |
+| 图书分类 | category | 选项从书城图书列表去重得到 |
+| 最高价 | maxPrice | 数字，最小 0，支持两位小数 |
+| 最多显示 | topK | 1、3、5、10 或 20 本，默认 3 |
+
+提交表单时先更新 URL，再由 `useEffect` 发请求。
+
+```javascript
+// submit()：条件相同就重新搜索，条件变化就更新 URL
+if (next.toString() === params.toString()) setAttempt(a => a + 1);
+else setParams(next);
+
+// useEffect()：URL 或 attempt 变化时执行，active 用来忽略过期请求
+bookService.semanticSearch(Object.fromEntries(params))
+  .then(res => { if (active) setBooks(res.data); })
+```
+
+条件保存在 URL 中，所以从详情页返回、刷新页面或分享链接，都能恢复同一次搜索。Milvus 的 `book_id`、MySQL 的图书 ID 和详情路由的 `:id` 是同一个值，跳转时不需要转换。
 
 - 搜索描述、分类、最高价和数量写入 URL。[bookService](../frontend/src/services/bookService.js) 负责构造请求，空值不传，输入 0 会原样传递。
 - 卡片保留接口排名，显示余弦相似度、书名、作者、简介和现价。点击 `Link` 跳到 `/book/3` 等原有详情路由。
@@ -377,6 +624,14 @@ K 规定上限。预算足够时，即使后几本关联较弱，它们仍可能
 
 好友推荐从当前用户出发，沿图中的好友关系寻找别人买过的书，用购买人数排名。语义搜书从当前输入出发，比较文字向量，匿名用户也能使用。两者最终都用书城 ID 回查 MySQL 并进入同一个详情页。
 
-## Q10　怎么用一句话收尾？
+## Q10　能换成 bge-m3 吗？
+
+可以。bge-m3 输出 1024 维，需要修改模型服务、入库脚本的 `DIM` 和后端的维度检查，再重建集合，重新编码所有图书。原有的 512 维集合不能直接沿用。
+
+## Q11　为什么不用 Ollama 或在线 Embedding API？
+
+作业只要求调用 Embedding 模型，列出的是可选方案。本次用 ONNX Runtime 在本机 CPU 上运行 BGE，不需要 API Key，下载模型后可以离线推理，图书和查询也不会发给外部服务。
+
+## Q12　怎么用一句话收尾？
 
 我把书名、作者、分类和简介编码成 512 维向量存入 Milvus，查询时实时编码用户描述，在预算和分类限制内按余弦相似度查找图书，再用书号关联书城当前的资料和详情页。

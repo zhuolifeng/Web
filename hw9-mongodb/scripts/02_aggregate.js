@@ -30,11 +30,14 @@ print(")");
 const result = reviews.aggregate(stages).toArray();
 print("聚合结果");
 printjson(result);
-assert.strictEqual(1, result.length);
-assert.strictEqual(4, result[0].bookId);
-assert.strictEqual(6, result[0].reviewCount);
-assert.strictEqual(4, result[0].averageRating);
-assert.strictEqual(9, result[0].totalReplies);
-assert.strictEqual(1, reviews.aggregate(pipeline(3)).next().totalReplies);
+// 读出原始文档另算一遍来核对。书城网页会新增评价，因此不写死数字。
+for (const bookId of [4, 3]) {
+  const docs = reviews.find({ bookId }).toArray();
+  const [row] = reviews.aggregate(pipeline(bookId)).toArray();
+  assert.strictEqual(row.bookId, bookId);
+  assert.strictEqual(row.reviewCount, docs.length);
+  assert.ok(Math.abs(row.averageRating - docs.reduce((sum, d) => sum + d.rating, 0) / docs.length) < 1e-9);
+  assert.strictEqual(row.totalReplies, docs.reduce((sum, d) => sum + d.replies.length, 0));
+}
 assert.strictEqual(0, reviews.aggregate(pipeline(-1)).toArray().length);
 print("PASS   bookId=4  /  bookId=3  /  无评论");
